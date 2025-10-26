@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      String    @default("USER")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+}
+
+model Venue {
+  id          String    @id @default(cuid())
+  name        String
+  type        VenueType
+  address     String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  images      Image[]   @relation("VenueImages")
+  rooms       Room[]
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  venueId   String
+  name      String
+  capacity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  events    Event[]
+  images    Image[]  @relation("RoomImages")
+  venue     Venue    @relation(fields: [venueId], references: [id])
+
+  @@index([venueId])
+}
+
+model Tag {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  events Event[] @relation("EventTags")
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  roomId      String
+  startsAt    DateTime
+  endsAt      DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bookings    Booking[]
+  room        Room      @relation(fields: [roomId], references: [id])
+  images      Image[]   @relation("EventImages")
+  tags        Tag[]     @relation("EventTags")
+
+  @@index([roomId, startsAt, endsAt])
+  @@index([startsAt])
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  quantity  Int
+  status    String   @default("CONFIRMED")
+  createdAt DateTime @default(now())
+  @@unique([userId, eventId])
+  @@index([eventId])
+}
+
+
+model Image {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String?
+  venueId   String?
+  roomId    String?
+  eventId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  event     Event?   @relation("EventImages", fields: [eventId], references: [id])
+  room      Room?    @relation("RoomImages", fields: [roomId], references: [id])
+  venue     Venue?   @relation("VenueImages", fields: [venueId], references: [id])
+
+  @@index([venueId, roomId, eventId])
+}
+
+enum VenueType {
+  EVENTS
+  CONFERENCE
+  SPORTS
+}
